@@ -1,0 +1,128 @@
+// === IMPORTS ===
+import nn
+import nn.relu
+import nn.{relu, softmax, sigmoid}
+
+// === LITERALS ===
+x = 42
+y = 3.14
+flag = true
+tensor = [1, 2, 3]
+matrix = [[1, 2], [3, 4]]
+
+// === TYPE ANNOTATIONS ===
+scalar: f32
+typed: i32 = 42
+vector: f32[3]
+mat: f64[m, n]
+dynamic: f32[?, 3]
+
+// === EXPRESSIONS ===
+// binary ops
+a = x + y
+b = x - y * z
+c = x ** 2
+d = a && b || c
+e = x == y
+f = x >= y
+
+// unary ops
+neg = -x
+notflag = !flag
+double = !!flag
+
+// ternary
+result = flag ? a : b
+nested = x > 0 ? (y > 0 ? a : b) : c
+
+// function calls
+out = relu(x)
+out = softmax(relu(x))
+out = matmul(a, b)
+
+// indexing
+elem = x[0]
+row = matrix[0]
+cell = matrix[0, 1]
+
+// slicing
+slice = x[0:3]
+fromstart = x[:5]
+toend = x[5:]
+all = x[:]
+stepped = x[::2]
+full = x[1:10:2]
+multidim = matrix[0:2, 1:]
+
+// === TUPLE UNPACKING ===
+a, b = split(x)
+mean, std, count = stats(data)
+
+// === FUNCTIONS ===
+define add(a: f32, b: f32) -> f32 {
+  return a + b
+}
+
+define matmul(a: f32[m, k], b: f32[k, n]) -> f32[m, n] {
+  return a @ b
+}
+
+define relu(x: f32[?]) {
+  return x * (x > 0)
+}
+
+define empty() {
+}
+
+// === CONTROL FLOW ===
+// if
+if x {
+  a = 1
+}
+
+// if with parens
+if (x + y) {
+  b = 2
+}
+
+// if-else
+if x > 0 {
+  c = 3
+} else {
+  c = 4
+}
+
+// while
+while x > 0 {
+  x = x - 1
+}
+
+// for loop
+for i in range(10) {
+  x = x + i
+}
+
+for row in matrix {
+  sum = sum + row
+}
+
+// for with type
+for i: i32 in range(10) {
+  y = y + i
+}
+
+// break and continue
+for i in range(100) {
+  if i == 50 { break }
+  if i == 25 { continue }
+  x = x + i
+}
+
+// === COMMENTS ===
+// single line comment
+
+/*
+multi
+line
+comment
+*/
