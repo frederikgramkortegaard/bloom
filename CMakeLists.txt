@@ -39,3 +39,14 @@ endif()
 
 # Install target
 install(TARGETS bloom DESTINATION bin)
+
+# Testing
+enable_testing()
+
+file(GLOB_RECURSE TEST_FILES "${CMAKE_SOURCE_DIR}/tests/*.bloom")
+foreach(TEST_FILE ${TEST_FILES})
+    get_filename_component(TEST_NAME ${TEST_FILE} NAME_WE)
+    get_filename_component(TEST_DIR ${TEST_FILE} DIRECTORY)
+    get_filename_component(TEST_SUBDIR ${TEST_DIR} NAME)
+    add_test(NAME ${TEST_SUBDIR}/${TEST_NAME} COMMAND $<TARGET_FILE:bloom> ${TEST_FILE})
+endforeach()

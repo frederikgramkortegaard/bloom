@@ -1,0 +1,18 @@
+define add(a: f32, b: f32) -> f32 {
+    return a + b
+}
+
+define matmul(x: f32[?, ?], y: f32[?, ?]) -> f32[?, ?] {
+    return x @ y
+}
+
+define relu(x: f32[?]) -> f32[?] {
+    return x > 0 ? x : 0
+}
+
+define empty() {
+}
+
+define multi_param(a: i32, b: i32, c: i32, d: i32) -> i32 {
+    return a + b + c + d
+}

@@ -1,0 +1,18 @@
+x: i8
+x: i16
+x: i32
+x: i64
+x: f8
+x: f16
+x: f32
+x: f64
+x: bool
+
+t: f32[3]
+t: f32[3, 4]
+t: f32[3, 4, 5]
+t: f32[?]
+t: f32[?, ?]
+t: f32[n]
+t: f32[n, m]
+t: f32[batch, height, width, channels]

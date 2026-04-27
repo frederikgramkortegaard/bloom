@@ -1,0 +1,13 @@
+foo()
+foo(x)
+foo(x, y)
+foo(x, y, z)
+foo(1, 2, 3)
+foo(a + b, c * d)
+
+bar(baz())
+outer(inner(x))
+
+obj.method()
+a.b.c()
+chain().another().final()

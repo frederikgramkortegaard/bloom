@@ -1,0 +1,16 @@
+1 + 2
+3 * 4 - 5
+a + b * c
+x ** 2
+!flag
+-x
+a && b || c
+x == y
+x != y
+a > b
+a >= b
+a < b
+a <= b
+(a + b) * c
+x ? y : z
+a > 0 ? a : -a

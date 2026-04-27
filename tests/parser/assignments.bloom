@@ -1,0 +1,15 @@
+x = 1
+x = 1.5
+x = [1, 2, 3]
+x = a + b
+
+x: f32 = 1.0
+x: f32[3] = [1, 2, 3]
+x: bool = true
+
+x: f32
+x: f32[?, ?]
+
+a, b = pair
+a, b, c = triple
+x, y, z, w = quad

@@ -1,0 +1,28 @@
+import nn.{linear, relu, softmax}
+
+define forward(x: f32[batch, 784]) -> f32[batch, 10] {
+    h1: f32[batch, 128] = linear(x, w1, b1)
+    h1 = relu(h1)
+    h2: f32[batch, 64] = linear(h1, w2, b2)
+    h2 = relu(h2)
+    out: f32[batch, 10] = linear(h2, w3, b3)
+    return softmax(out)
+}
+
+define loss(pred: f32[batch, 10], target: f32[batch, 10]) -> f32 {
+    return -sum(target * log(pred))
+}
+
+define train(data: f32[n, 784], labels: f32[n, 10]) {
+    for i in epochs {
+        batch_x: f32[batch, 784] = data[i * batch : (i + 1) * batch, :]
+        batch_y: f32[batch, 10] = labels[i * batch : (i + 1) * batch, :]
+
+        pred = forward(batch_x)
+        l = loss(pred, batch_y)
+
+        if l < threshold {
+            break
+        }
+    }
+}
