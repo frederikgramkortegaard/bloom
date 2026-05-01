@@ -28,14 +28,16 @@ struct keyword
                  TAO_PEGTL_KEYWORD("else"), TAO_PEGTL_KEYWORD("while"),
                  TAO_PEGTL_KEYWORD("for"), TAO_PEGTL_KEYWORD("in"),
                  TAO_PEGTL_KEYWORD("break"), TAO_PEGTL_KEYWORD("continue"),
-                 TAO_PEGTL_KEYWORD("import"), TAO_PEGTL_KEYWORD("return"),
+                 TAO_PEGTL_KEYWORD("include"), TAO_PEGTL_KEYWORD("return"),
                  TAO_PEGTL_KEYWORD("true"), TAO_PEGTL_KEYWORD("false"),
                  TAO_PEGTL_KEYWORD("i8"), TAO_PEGTL_KEYWORD("i16"),
                  TAO_PEGTL_KEYWORD("i32"), TAO_PEGTL_KEYWORD("i64"),
                  TAO_PEGTL_KEYWORD("f8"), TAO_PEGTL_KEYWORD("f16"),
                  TAO_PEGTL_KEYWORD("f32"), TAO_PEGTL_KEYWORD("f64"),
                  TAO_PEGTL_KEYWORD("bool")> {};
-struct raw_ident : pegtl::plus<pegtl::alpha> {};
+struct raw_ident
+    : pegtl::seq<pegtl::sor<pegtl::alpha, pegtl::one<'_'>>,
+                 pegtl::star<pegtl::sor<pegtl::alnum, pegtl::one<'_'>>>> {};
 struct identifier : pegtl::minus<raw_ident, keyword> {};
 
 // Boolean literals
@@ -175,8 +177,9 @@ struct param_list
 struct return_type : pegtl::seq<TAO_PEGTL_STRING("->"), ws, type_annotation> {};
 
 struct statement;
+struct function_keyword : TAO_PEGTL_KEYWORD("define") {};
 struct function
-    : pegtl::seq<TAO_PEGTL_KEYWORD("define"), ws, identifier, ws,
+    : pegtl::seq<function_keyword, ws, identifier, ws,
                  pegtl::one<'('>, ws, param_list, ws, pegtl::one<')'>, ws,
                  pegtl::opt<return_type>, ws, pegtl::one<'{'>, ws,
                  pegtl::opt<pegtl::list<statement, ws>>, ws, pegtl::one<'}'>> {
@@ -228,9 +231,9 @@ struct import_statement
     : pegtl::seq<TAO_PEGTL_KEYWORD("import"), ws, import_path> {};
 
 struct statement
-    : pegtl::sor<function, if_statement, while_statement, for_statement,
+    : pegtl::sor<if_statement, while_statement, for_statement,
                  return_statement, break_statement, continue_statement,
-                 import_statement, assignment, comment, expr> {};
+                 import_statement, assignment, comment, expr, function> {};
 struct grammar : pegtl::seq<ws, pegtl::list<statement, ws>, ws, pegtl::eof> {};
 
 // Selector
@@ -249,12 +252,36 @@ using my_selector = tao::pegtl::parse_tree::selector<
     tao::pegtl::parse_tree::fold_one::on<
         binary_expr, statement, type_annotation, dimension, assignment>>;
 
+// Parse state
+
+struct parse_state {
+  int function_depth = 0;
+};
+
+// Control for decrementing function depth when function completes
+
+template <typename Rule>
+struct no_nested_functions : tao::pegtl::normal<Rule> {};
+
+template <>
+struct no_nested_functions<function> : tao::pegtl::normal<function> {
+  template <typename ActionInput, typename... States>
+  static void success(const ActionInput &, parse_state &state, States &&...) {
+    state.function_depth--;
+  }
+};
+
 // Actions
 
 template <typename Rule> struct my_action : tao::pegtl::nothing<Rule> {};
 
-template <> struct my_action<tensor> {
-  template <typename ActionInput> static void apply(const ActionInput &in) {
-    std::cout << "Found Tensor " << in.string() << std::endl;
+template <>
+struct my_action<function_keyword> {
+  template <typename ActionInput>
+  static void apply(const ActionInput &in, parse_state &state) {
+    if (state.function_depth > 0) {
+      throw tao::pegtl::parse_error("nested functions are not allowed", in);
+    }
+    state.function_depth++;
   }
 };

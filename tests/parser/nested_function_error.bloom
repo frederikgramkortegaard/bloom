@@ -1,0 +1,5 @@
+define outer() {
+  define inner() {
+    x = 1
+  }
+}

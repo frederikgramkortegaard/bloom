@@ -9,7 +9,8 @@
 
 namespace pegtl = tao::pegtl;
 
-void print_tree(const auto& node, int depth = 0) {
+template<typename Node>
+void print_tree(const Node& node, int depth = 0) {
   std::string indent(depth * 2, ' ');
   std::cout << indent << node->type << std::endl;
   if (node->has_content()) {
@@ -25,8 +26,9 @@ int main(int argc, char *argv[]) {
     return 1;
 
   pegtl::file_input in(argv[1]);
-  auto root =
-      tao::pegtl::parse_tree::parse<grammar, my_selector, my_action>(in);
+  parse_state state;
+  auto root = tao::pegtl::parse_tree::parse<grammar, my_selector, my_action,
+                                            no_nested_functions>(in, state);
   if (root) {
     std::cout << "Root exists, children: " << root->children.size() << std::endl;
     print_tree(root);
