@@ -4,11 +4,11 @@
 #include <tao/pegtl.hpp>
 #include <tao/pegtl/contrib/parse_tree.hpp>
 
-#include "parser/grammar.hpp"
-#include "parser/state.hpp"
-#include "parser/actions.hpp"
-#include "parser/control.hpp"
-#include "parser/selector.hpp"
+#include "Bloom/Parser/grammar.hpp"
+#include "Bloom/Parser/state.hpp"
+#include "Bloom/Parser/actions.hpp"
+#include "Bloom/Parser/control.hpp"
+#include "Bloom/Parser/selector.hpp"
 
 namespace pegtl = tao::pegtl;
 using namespace bloom::parser;

@@ -1,7 +1,8 @@
-#pragma once
+#ifndef BLOOM_PARSER_SELECTOR_HPP
+#define BLOOM_PARSER_SELECTOR_HPP
 
 #include <tao/pegtl/contrib/parse_tree.hpp>
-#include "grammar.hpp"
+#include "Bloom/Parser/grammar.hpp"
 
 namespace bloom::parser {
 
@@ -20,3 +21,5 @@ using selector = tao::pegtl::parse_tree::selector<
         binary_expr, statement, type_annotation, dimension, assignment>>;
 
 }
+
+#endif // BLOOM_PARSER_SELECTOR_HPP

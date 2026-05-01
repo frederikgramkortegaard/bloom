@@ -1,8 +1,9 @@
-#pragma once
+#ifndef BLOOM_PARSER_CONTROL_HPP
+#define BLOOM_PARSER_CONTROL_HPP
 
 #include <tao/pegtl.hpp>
-#include "grammar.hpp"
-#include "state.hpp"
+#include "Bloom/Parser/grammar.hpp"
+#include "Bloom/Parser/state.hpp"
 
 namespace bloom::parser {
 
@@ -18,3 +19,5 @@ struct control<function> : tao::pegtl::normal<function> {
 };
 
 }
+
+#endif // BLOOM_PARSER_CONTROL_HPP

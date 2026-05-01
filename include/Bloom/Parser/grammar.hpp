@@ -1,4 +1,5 @@
-#pragma once
+#ifndef BLOOM_PARSER_GRAMMAR_HPP
+#define BLOOM_PARSER_GRAMMAR_HPP
 
 #include <tao/pegtl.hpp>
 
@@ -193,3 +194,5 @@ struct statement
 struct grammar : pegtl::seq<ws, pegtl::list<statement, ws>, ws, pegtl::eof> {};
 
 }
+
+#endif // BLOOM_PARSER_GRAMMAR_HPP
