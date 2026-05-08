@@ -40,7 +40,7 @@ FetchContent_MakeAvailable(pegtl)
 find_package(fmt REQUIRED)
 
 # Collect all source files
-file(GLOB SOURCES src/*.cpp)
+file(GLOB SOURCES src/*.cpp lib/Bloom/*.cpp)
 
 # Create executable
 add_executable(bloom ${SOURCES})
@@ -53,7 +53,19 @@ add_subdirectory(include/Bloom/IR)
 add_subdirectory(lib/Bloom)
 
 # Link libraries
-target_link_libraries(bloom PRIVATE pegtl fmt::fmt BloomIR)
+target_link_libraries(bloom PRIVATE
+  pegtl
+  fmt::fmt
+  BloomIR
+  MLIRIR
+  MLIRFuncDialect
+  MLIRArithDialect
+  MLIRMathDialect
+  MLIRTensorDialect
+  MLIRSCFDialect
+  MLIRLinalgDialect
+  MLIRSupport
+)
 
 # Debug configuration
 if(CMAKE_BUILD_TYPE STREQUAL "Debug")

@@ -9,9 +9,12 @@ namespace pegtl = tao::pegtl;
 
 struct ws : pegtl::star<pegtl::space> {};
 
-struct num
-    : pegtl::seq<pegtl::plus<pegtl::digit>,
-                 pegtl::opt<pegtl::one<'.'>, pegtl::plus<pegtl::digit>>> {};
+struct integer : pegtl::plus<pegtl::digit> {};
+
+struct floating : pegtl::seq<pegtl::plus<pegtl::digit>, pegtl::one<'.'>,
+                             pegtl::plus<pegtl::digit>> {};
+
+struct num : pegtl::sor<floating, integer> {};
 
 struct tensor;
 struct tensor : pegtl::seq<pegtl::one<'['>, ws, pegtl::sor<num, tensor>,
@@ -37,15 +40,15 @@ struct raw_ident
                  pegtl::star<pegtl::sor<pegtl::alnum, pegtl::one<'_'>>>> {};
 struct identifier : pegtl::minus<raw_ident, keyword> {};
 
-struct boolean
-    : pegtl::sor<TAO_PEGTL_KEYWORD("true"), TAO_PEGTL_KEYWORD("false")> {};
+struct kw_true : TAO_PEGTL_KEYWORD("true") {};
+struct kw_false : TAO_PEGTL_KEYWORD("false") {};
+struct boolean : pegtl::sor<kw_true, kw_false> {};
 
 struct scalar_type
     : pegtl::sor<TAO_PEGTL_KEYWORD("i8"), TAO_PEGTL_KEYWORD("i16"),
                  TAO_PEGTL_KEYWORD("i32"), TAO_PEGTL_KEYWORD("i64"),
-                 TAO_PEGTL_KEYWORD("f8"), TAO_PEGTL_KEYWORD("f16"),
-                 TAO_PEGTL_KEYWORD("f32"), TAO_PEGTL_KEYWORD("f64"),
-                 TAO_PEGTL_KEYWORD("bool")> {};
+                 TAO_PEGTL_KEYWORD("f16"), TAO_PEGTL_KEYWORD("f32"),
+                 TAO_PEGTL_KEYWORD("f64"), TAO_PEGTL_KEYWORD("bool")> {};
 
 struct dynamic_dim : pegtl::one<'?'> {};
 struct dimension : pegtl::sor<dynamic_dim, num, identifier> {};
@@ -64,21 +67,29 @@ struct binary_operator
                  TAO_PEGTL_STRING("&&"), TAO_PEGTL_STRING("||"),
                  TAO_PEGTL_STRING("=="), TAO_PEGTL_STRING("!="),
                  TAO_PEGTL_STRING(">="), TAO_PEGTL_STRING("<="),
-                 pegtl::one<'+', '-', '*', '/', '^', '@', '|', '&', '>', '<'>> {};
+                 pegtl::one<'+', '-', '*', '/', '^', '@', '|', '&', '>', '<'>> {
+};
 
 struct unary_operator : pegtl::one<'!', '-'> {};
 
-struct paren_expr
-    : pegtl::seq<pegtl::one<'('>, ws, expr, ws, pegtl::one<')'>> {};
+struct paren_expr : pegtl::seq<pegtl::one<'('>, ws, expr, ws, pegtl::one<')'>> {
+};
 
-struct base_primary
-    : pegtl::sor<paren_expr, boolean, identifier, num, tensor> {};
-
-struct call_suffix
+struct call_expr
     : pegtl::seq<
-          pegtl::one<'('>, ws,
+          identifier, ws, pegtl::one<'('>, ws,
           pegtl::opt<pegtl::list<expr, pegtl::seq<ws, pegtl::one<','>, ws>>>,
           ws, pegtl::one<')'>> {};
+
+struct index_elem;
+
+struct index_expr
+    : pegtl::seq<identifier, ws, pegtl::one<'['>, ws,
+                 pegtl::list<index_elem, pegtl::seq<ws, pegtl::one<','>, ws>>,
+                 ws, pegtl::one<']'>> {};
+
+struct base_primary : pegtl::sor<paren_expr, call_expr, index_expr, boolean,
+                                 identifier, num, tensor> {};
 
 struct slice_tail
     : pegtl::seq<
@@ -93,7 +104,7 @@ struct index_suffix
                  pegtl::list<index_elem, pegtl::seq<ws, pegtl::one<','>, ws>>,
                  ws, pegtl::one<']'>> {};
 
-struct postfix_op : pegtl::sor<call_suffix, index_suffix> {};
+struct postfix_op : index_suffix {};
 
 struct primary
     : pegtl::seq<base_primary, pegtl::star<pegtl::seq<ws, postfix_op>>> {};
@@ -103,12 +114,14 @@ struct unary_expr : pegtl::seq<unary_operator, atom> {};
 struct atom : pegtl::sor<unary_expr, primary> {};
 
 struct binary_expr
-    : pegtl::seq<atom, pegtl::star<pegtl::seq<ws, binary_operator, ws, atom>>> {};
+    : pegtl::seq<atom, pegtl::star<pegtl::seq<ws, binary_operator, ws, atom>>> {
+};
 
-struct ternary_tail
-    : pegtl::seq<ws, pegtl::one<'?'>, ws, expr, ws, pegtl::one<':'>, ws, expr> {};
+struct ternary_expr
+    : pegtl::seq<ws, pegtl::one<'?'>, ws, expr, ws, pegtl::one<':'>, ws, expr> {
+};
 
-struct expr : pegtl::seq<binary_expr, pegtl::opt<ternary_tail>> {};
+struct expr : pegtl::seq<binary_expr, pegtl::opt<ternary_expr>> {};
 
 struct tuple_assignment
     : pegtl::seq<identifier,
@@ -128,8 +141,9 @@ struct assignment : pegtl::sor<tuple_assignment, single_assignment> {};
 struct comment
     : pegtl::sor<
           pegtl::seq<TAO_PEGTL_STRING("//"), pegtl::until<pegtl::eolf>>,
-          pegtl::seq<TAO_PEGTL_STRING("/*"),
-                     pegtl::until<pegtl::sor<TAO_PEGTL_STRING("*/"), pegtl::eof>>>> {};
+          pegtl::seq<
+              TAO_PEGTL_STRING("/*"),
+              pegtl::until<pegtl::sor<TAO_PEGTL_STRING("*/"), pegtl::eof>>>> {};
 
 struct param
     : pegtl::seq<identifier, ws, pegtl::one<':'>, ws, type_annotation> {};
@@ -139,12 +153,15 @@ struct param_list
 struct return_type : pegtl::seq<TAO_PEGTL_STRING("->"), ws, type_annotation> {};
 
 struct statement;
+struct block
+    : pegtl::seq<pegtl::one<'{'>, ws, pegtl::opt<pegtl::list<statement, ws>>,
+                 ws, pegtl::one<'}'>> {};
+
 struct function_keyword : TAO_PEGTL_KEYWORD("define") {};
 struct function
-    : pegtl::seq<function_keyword, ws, identifier, ws,
-                 pegtl::one<'('>, ws, param_list, ws, pegtl::one<')'>, ws,
-                 pegtl::opt<return_type>, ws, pegtl::one<'{'>, ws,
-                 pegtl::opt<pegtl::list<statement, ws>>, ws, pegtl::one<'}'>> {};
+    : pegtl::seq<function_keyword, ws, identifier, ws, pegtl::one<'('>, ws,
+                 param_list, ws, pegtl::one<')'>, ws, pegtl::opt<return_type>,
+                 ws, block> {};
 
 struct condition
     : pegtl::sor<pegtl::seq<pegtl::one<'('>, ws, expr, ws, pegtl::one<')'>>,
@@ -152,25 +169,19 @@ struct condition
 
 struct if_statement
     : pegtl::seq<
-          TAO_PEGTL_KEYWORD("if"), ws, condition, ws, pegtl::one<'{'>, ws,
-          pegtl::star<pegtl::seq<statement, ws>>, pegtl::one<'}'>,
-          pegtl::opt<pegtl::seq<
-              ws, TAO_PEGTL_KEYWORD("else"), ws, pegtl::one<'{'>, ws,
-              pegtl::star<pegtl::seq<statement, ws>>, pegtl::one<'}'>>>> {};
+          TAO_PEGTL_KEYWORD("if"), ws, condition, ws, block,
+          pegtl::opt<pegtl::seq<ws, TAO_PEGTL_KEYWORD("else"), ws, block>>> {};
 
 struct while_statement
-    : pegtl::seq<TAO_PEGTL_KEYWORD("while"), ws, condition, ws, pegtl::one<'{'>,
-                 ws, pegtl::star<pegtl::seq<statement, ws>>, pegtl::one<'}'>> {};
+    : pegtl::seq<TAO_PEGTL_KEYWORD("while"), ws, condition, ws, block> {};
 
 struct for_statement
-    : pegtl::seq<
-          TAO_PEGTL_KEYWORD("for"), ws, identifier,
-          pegtl::opt<pegtl::seq<ws, pegtl::one<':'>, ws, type_annotation>>, ws,
-          TAO_PEGTL_KEYWORD("in"), ws, expr, ws, pegtl::one<'{'>, ws,
-          pegtl::star<pegtl::seq<statement, ws>>, pegtl::one<'}'>> {};
+    : pegtl::seq<TAO_PEGTL_KEYWORD("for"), ws, identifier, ws, pegtl::one<':'>,
+                 ws, type_annotation, ws, TAO_PEGTL_KEYWORD("in"), ws, expr, ws,
+                 block> {};
 
-struct return_statement
-    : pegtl::seq<TAO_PEGTL_KEYWORD("return"), pegtl::opt<pegtl::seq<ws, expr>>> {};
+struct return_statement : pegtl::seq<TAO_PEGTL_KEYWORD("return"),
+                                     pegtl::opt<pegtl::seq<ws, expr>>> {};
 
 struct break_statement : TAO_PEGTL_KEYWORD("break") {};
 struct continue_statement : TAO_PEGTL_KEYWORD("continue") {};
@@ -180,19 +191,20 @@ struct import_selector
                  pegtl::list<identifier, pegtl::seq<ws, pegtl::one<','>, ws>>,
                  ws, pegtl::one<'}'>> {};
 struct import_path
-    : pegtl::seq<identifier,
-                 pegtl::star<pegtl::seq<pegtl::one<'.'>,
-                                        pegtl::sor<import_selector, identifier>>>> {};
+    : pegtl::seq<
+          identifier,
+          pegtl::star<pegtl::seq<pegtl::one<'.'>,
+                                 pegtl::sor<import_selector, identifier>>>> {};
 struct import_statement
     : pegtl::seq<TAO_PEGTL_KEYWORD("import"), ws, import_path> {};
 
 struct statement
-    : pegtl::sor<if_statement, while_statement, for_statement,
-                 return_statement, break_statement, continue_statement,
-                 import_statement, assignment, comment, expr, function> {};
+    : pegtl::sor<if_statement, while_statement, for_statement, return_statement,
+                 break_statement, continue_statement, import_statement,
+                 assignment, comment, expr, function> {};
 
 struct grammar : pegtl::seq<ws, pegtl::list<statement, ws>, ws, pegtl::eof> {};
 
-}
+} // namespace bloom::parser
 
 #endif // BLOOM_PARSER_GRAMMAR_HPP

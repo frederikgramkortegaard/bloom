@@ -1,0 +1,24 @@
+a[1,2,3]
+
+result = flag ? a : b
+
+while 1==a {
+  a = a+ 1
+}
+define matmul(a: f32[m, k], b: f32[k, n]) -> f32[m, n] {
+  return a @ b
+}
+
+
+
+if !a {
+  matmul([1,2], [3,4])
+}
+
+sum : i64 = 0
+
+for a : i64 in [1,2,3,4,5] {
+
+  sum = sum + a
+  
+}
